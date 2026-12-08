@@ -1,13 +1,298 @@
 // This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
   provider = "prisma-client"
-  output   = "../generated/prisma"
+  output   = "../src/generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
+}
+
+// Roles de quien consume la API (Passport + JWT)
+enum Role {
+  ADMIN
+  CASHIER
+  CUSTOMER
+}
+
+// Ciclo de vida de un pedido logístico
+enum OrderStatus {
+  PENDING
+  PAID
+  IN_TRANSIT
+  DELIVERED
+  CANCELLED
+}
+
+// Métodos de pago soportados
+enum PaymentMethod {
+  CASH
+  CARD
+  TRANSFER_QR
+}
+
+// Estado del turno/sesión de caja física
+enum CashSessionStatus {
+  OPEN
+  CLOSED
+}
+
+// Canal de origen de una orden
+enum OrderChannel {
+  WEB
+  SOCIAL_MEDIA
+  IN_PERSON
+}
+
+// Tipo de movimiento en el Kardex de inventario
+enum MovementType {
+  IN
+  OUT_POS
+  OUT_ORDER
+  RETURN_CANCEL
+  ADJUSTMENT
+}
+
+// ==========================================
+// 1. BLOQUE IDENTIDAD (Usuarios y Direcciones)
+// ==========================================
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String // hash bcrypt, nunca texto plano
+  phone     String?
+  role      Role     @default(CUSTOMER)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  addresses          CustomerAddress[]
+  inventoryMovements InventoryMovement[]
+  openedCashSessions CashSession[]       @relation("CashSessionOpenedBy")
+  closedCashSessions CashSession[]       @relation("CashSessionClosedBy")
+  posSales           PosSale[]
+  cart               Cart?
+  orders             Order[]             @relation("CustomerOrders")
+  registeredOrders   Order[]             @relation("StaffCreatedOrders")
+
+  @@map("users")
+}
+
+model CustomerAddress {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  label       String?
+  addressLine String
+  reference   String?
+  city        String?
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now()) @db.Timestamptz
+  updatedAt   DateTime @updatedAt @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("customer_addresses")
+}
+
+// ==========================================
+// 2. BLOQUE CATÁLOGO E INVENTARIO
+// ==========================================
+
+model Category {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now()) @db.Timestamptz
+  updatedAt   DateTime @updatedAt @db.Timestamptz
+
+  products Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id          Int      @id @default(autoincrement())
+  sku         String   @unique
+  name        String
+  description String?
+  imageUrl    String?
+  costPrice   Decimal  @db.Decimal(10, 2)
+  salePrice   Decimal  @db.Decimal(10, 2)
+  stock       Int      @default(0)
+  isActive    Boolean  @default(true)
+  categoryId  Int
+  createdAt   DateTime @default(now()) @db.Timestamptz
+  updatedAt   DateTime @updatedAt @db.Timestamptz
+
+  category           Category            @relation(fields: [categoryId], references: [id])
+  inventoryMovements InventoryMovement[]
+  posSaleItems       PosSaleItem[]
+  cartItems          CartItem[]
+  orderItems         OrderItem[]
+
+  @@index([categoryId])
+  @@map("products")
+}
+
+model InventoryMovement {
+  id            Int          @id @default(autoincrement())
+  productId     Int
+  userId        Int?
+  type          MovementType
+  quantity      Int
+  previousStock Int
+  newStock      Int
+  reason        String?
+  createdAt     DateTime     @default(now()) @db.Timestamptz
+
+  product Product @relation(fields: [productId], references: [id])
+  user    User?   @relation(fields: [userId], references: [id])
+
+  @@index([productId])
+  @@index([userId])
+  @@map("inventory_movements")
+}
+
+// ==========================================
+// 3. BLOQUE CAJA Y PUNTO DE VENTA (POS)
+// ==========================================
+
+model CashSession {
+  id            Int               @id @default(autoincrement())
+  openedById    Int
+  closedById    Int?
+  status        CashSessionStatus @default(OPEN)
+  openingAmount Decimal           @db.Decimal(10, 2)
+  expectedCash  Decimal?          @db.Decimal(10, 2)
+  closingAmount Decimal?          @db.Decimal(10, 2)
+  difference    Decimal?          @db.Decimal(10, 2)
+  notes         String?
+  openedAt      DateTime          @default(now()) @db.Timestamptz
+  closedAt      DateTime?         @db.Timestamptz
+
+  openedBy User      @relation("CashSessionOpenedBy", fields: [openedById], references: [id])
+  closedBy User?     @relation("CashSessionClosedBy", fields: [closedById], references: [id])
+  posSales PosSale[]
+
+  @@index([openedById])
+  @@index([status])
+  @@map("cash_sessions")
+}
+
+model PosSale {
+  id            Int           @id @default(autoincrement())
+  receiptNumber String        @unique
+  cashSessionId Int
+  cashierId     Int
+  paymentMethod PaymentMethod
+  total         Decimal       @db.Decimal(10, 2)
+  createdAt     DateTime      @default(now()) @db.Timestamptz
+
+  cashSession CashSession   @relation(fields: [cashSessionId], references: [id])
+  cashier     User          @relation(fields: [cashierId], references: [id])
+  items       PosSaleItem[]
+
+  @@index([cashSessionId])
+  @@index([cashierId])
+  @@map("pos_sales")
+}
+
+model PosSaleItem {
+  id        Int     @id @default(autoincrement())
+  posSaleId Int
+  productId Int
+  quantity  Int
+  unitCost  Decimal @db.Decimal(10, 2)
+  unitPrice Decimal @db.Decimal(10, 2)
+  subtotal  Decimal @db.Decimal(10, 2)
+
+  posSale PosSale @relation(fields: [posSaleId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@index([posSaleId])
+  @@index([productId])
+  @@map("pos_sale_items")
+}
+
+// ==========================================
+// 4. BLOQUE CARRITO WEB (E-COMMERCE)
+// ==========================================
+
+model Cart {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @unique
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  user  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items CartItem[]
+
+  @@map("carts")
+}
+
+model CartItem {
+  id        Int @id @default(autoincrement())
+  cartId    Int
+  productId Int
+  quantity  Int
+
+  cart    Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@unique([cartId, productId])
+  @@index([productId])
+  @@map("cart_items")
+}
+
+// ==========================================
+// 5. BLOQUE ÓRDENES Y LOGÍSTICA
+// ==========================================
+
+model Order {
+  id               Int            @id @default(autoincrement())
+  orderNumber      String         @unique
+  userId           Int? // Nullable para pedidos por redes sociales sin cuenta web
+  createdById      Int? // Staff que registró manualmente el pedido (si aplica)
+  channel          OrderChannel   @default(WEB)
+  status           OrderStatus    @default(PENDING)
+  paymentMethod    PaymentMethod?
+  customerName     String
+  customerPhone    String
+  shippingAddress  String
+  addressReference String?
+  notes            String?
+  total            Decimal        @db.Decimal(10, 2) // Estrictamente solo productos (sin envío)
+  createdAt        DateTime       @default(now()) @db.Timestamptz
+  updatedAt        DateTime       @updatedAt @db.Timestamptz
+
+  user      User?       @relation("CustomerOrders", fields: [userId], references: [id])
+  createdBy User?       @relation("StaffCreatedOrders", fields: [createdById], references: [id])
+  items     OrderItem[]
+
+  @@index([userId])
+  @@index([status])
+  @@map("orders")
+}
+
+model OrderItem {
+  id        Int     @id @default(autoincrement())
+  orderId   Int
+  productId Int
+  quantity  Int
+  unitCost  Decimal @db.Decimal(10, 2)
+  unitPrice Decimal @db.Decimal(10, 2)
+  subtotal  Decimal @db.Decimal(10, 2)
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@index([orderId])
+  @@index([productId])
+  @@map("order_items")
 }
