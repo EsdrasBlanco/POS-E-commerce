@@ -1,5 +1,5 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
+// Prisma schema for Hybrid POS & E-commerce System
+// Learn more: https://pris.ly/d/prisma-schema
 
 generator client {
   provider = "prisma-client"
@@ -10,14 +10,14 @@ datasource db {
   provider = "postgresql"
 }
 
-// Roles de quien consume la API (Passport + JWT)
+// Access roles enforced via Passport + JWT
 enum Role {
   ADMIN
   CASHIER
   CUSTOMER
 }
 
-// Ciclo de vida de un pedido logístico
+// Order fulfillment lifecycle states
 enum OrderStatus {
   PENDING
   PAID
@@ -26,27 +26,27 @@ enum OrderStatus {
   CANCELLED
 }
 
-// Métodos de pago soportados
+// Supported payment methods
 enum PaymentMethod {
   CASH
   CARD
   TRANSFER_QR
 }
 
-// Estado del turno/sesión de caja física
+// Physical cash register shift status
 enum CashSessionStatus {
   OPEN
   CLOSED
 }
 
-// Canal de origen de una orden
+// Sales channel where an order originated
 enum OrderChannel {
   WEB
   SOCIAL_MEDIA
   IN_PERSON
 }
 
-// Tipo de movimiento en el Kardex de inventario
+// Inventory ledger (Kardex) movement classification
 enum MovementType {
   IN
   OUT_POS
@@ -56,14 +56,14 @@ enum MovementType {
 }
 
 // ==========================================
-// 1. BLOQUE IDENTIDAD (Usuarios y Direcciones)
+// 1. IDENTITY & CUSTOMER ADDRESSES
 // ==========================================
 
 model User {
   id        Int      @id @default(autoincrement())
   name      String
   email     String   @unique
-  password  String // hash bcrypt, nunca texto plano
+  password  String // bcrypt hash, never plaintext
   phone     String?
   role      Role     @default(CUSTOMER)
   isActive  Boolean  @default(true)
@@ -100,7 +100,7 @@ model CustomerAddress {
 }
 
 // ==========================================
-// 2. BLOQUE CATÁLOGO E INVENTARIO
+// 2. CATALOG & CENTRALIZED INVENTORY
 // ==========================================
 
 model Category {
@@ -160,7 +160,7 @@ model InventoryMovement {
 }
 
 // ==========================================
-// 3. BLOQUE CAJA Y PUNTO DE VENTA (POS)
+// 3. CASH REGISTER & POINT OF SALE (POS)
 // ==========================================
 
 model CashSession {
@@ -221,7 +221,7 @@ model PosSaleItem {
 }
 
 // ==========================================
-// 4. BLOQUE CARRITO WEB (E-COMMERCE)
+// 4. E-COMMERCE SHOPPING CART
 // ==========================================
 
 model Cart {
@@ -251,14 +251,14 @@ model CartItem {
 }
 
 // ==========================================
-// 5. BLOQUE ÓRDENES Y LOGÍSTICA
+// 5. ORDERS & OUTSOURCED DELIVERY LOGISTICS
 // ==========================================
 
 model Order {
   id               Int            @id @default(autoincrement())
   orderNumber      String         @unique
-  userId           Int? // Nullable para pedidos por redes sociales sin cuenta web
-  createdById      Int? // Staff que registró manualmente el pedido (si aplica)
+  userId           Int? // Nullable for manual social media orders without a web account
+  createdById      Int? // Staff user who manually registered the order (if applicable)
   channel          OrderChannel   @default(WEB)
   status           OrderStatus    @default(PENDING)
   paymentMethod    PaymentMethod?
@@ -267,7 +267,7 @@ model Order {
   shippingAddress  String
   addressReference String?
   notes            String?
-  total            Decimal        @db.Decimal(10, 2) // Estrictamente solo productos (sin envío)
+  total            Decimal        @db.Decimal(10, 2) // Strictly product subtotal sum (excludes external shipping)
   createdAt        DateTime       @default(now()) @db.Timestamptz
   updatedAt        DateTime       @updatedAt @db.Timestamptz
 
