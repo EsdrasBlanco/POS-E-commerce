@@ -1,0 +1,21 @@
+I.Bloque Identidad
+1. User (tabla raíz, no depende de nadie)
+2. CustomerAddress (depende de User)
+
+II.Bloque Catálogo e Inventario
+3. Category (va antes de Product porque es su padre)
+4. Product (depende de Category)
+5. InventoryMovement (depende de Product y User)
+
+III.Bloque Caja y POS
+6. CashSession (depende de User)
+7. PosSale (depende de CashSession y User)
+8. PosSaleItem (depende de PosSale y Product)
+
+IV.Bloque Carrito Web
+9. Cart (depende de User)
+10. CartItem (depende de Cart y Product)
+
+V.Bloque Órdenes y Logística
+11. Order (depende de User)
+12. OrderItem (depende de Order y Product)
