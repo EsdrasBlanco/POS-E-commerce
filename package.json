@@ -4,7 +4,7 @@
   "description": "Hybrid Point of Sale (POS), Synchronized Inventory, E-commerce Storefront, and Outsourced Logistics RESTful API",
   "author": "Esdras Blanco",
   "private": true,
-  "license": "MIT",
+  "license": "UNLICENSED",
   "scripts": {
     "prisma:generate": "prisma generate --config prisma7.config.ts",
     "prisma:migrate:deploy": "prisma migrate deploy --config prisma7.config.ts",

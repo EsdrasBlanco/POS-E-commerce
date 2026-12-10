@@ -252,3 +252,10 @@ All seeded demo accounts use the password **`Password123!`**:
   - **Build Command:** `pnpm install --prod=false && pnpm build`
   - **Start Command:** `pnpm start:prod`
   - **Environment Variables:** `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN=8h`
+
+---
+
+## License
+
+Proprietary (`UNLICENSED`) — Copyright © Esdras Blanco. All rights reserved. Published for technical evaluation and portfolio showcase; commercial use or redistribution requires explicit permission from the author.
+
