@@ -135,7 +135,7 @@ erDiagram
 
     carts {
         int id PK
-        int userId FK_UK
+        int userId FK, UK
         timestamptz createdAt
         timestamptz updatedAt
     }
