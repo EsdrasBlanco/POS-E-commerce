@@ -1,12 +1,21 @@
 import { Controller, Get } from '@nestjs/common';
-import { AppService } from './app.service';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { AppService } from './app.service.js';
 
+@ApiTags('System Health')
 @Controller()
 export class AppController {
   constructor(private readonly appService: AppService) {}
 
   @Get()
-  getHello(): string {
-    return this.appService.getHello();
+  @ApiOperation({ summary: 'Service metadata and Swagger documentation pointer' })
+  getRoot() {
+    return this.appService.getHealth();
+  }
+
+  @Get('health')
+  @ApiOperation({ summary: 'Liveness health check endpoint for cloud hosting' })
+  getHealth() {
+    return this.appService.getHealth();
   }
 }
