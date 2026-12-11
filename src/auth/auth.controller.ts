@@ -25,7 +25,7 @@ export class AuthController {
 
   @Post('register')
   @ApiOperation({
-    summary: 'Register a new e-commerce customer account (CUSTOMER role)',
+    summary: 'Register a new e-commerce customer account',
   })
   register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);

@@ -196,16 +196,13 @@ src/
 
 ---
 
-## Pre-Seeded Demo Credentials
+## Role-Based Access Control (RBAC)
 
-All seeded demo accounts use the password **`Password123!`**:
-
-| Role | Email | Capabilities |
-| :--- | :--- | :--- |
-| **ADMIN** | `admin@shop.com` | Full system access, staff management, catalog/pricing, Kardex adjustments, cash audit |
-| **CASHIER** | `cashier@shop.com` | Open/close cash register, process POS sales, register social-media orders, update order queue |
-| **CUSTOMER** | `customer@shop.com` | Browse storefront, manage addresses & cart, checkout orders, track/cancel `PENDING` orders |
-| **CUSTOMER** | `lucas@customer.com` | Pre-loaded with an active shopping cart ready for 1-click `POST /orders/checkout` |
+| Access Tier | Capabilities |
+| :--- | :--- |
+| **Administrator** | Full system management, staff onboarding, catalog/pricing, Kardex adjustments, cash audit |
+| **Counter Staff** | Open/close cash register shifts, process POS sales, register social-media orders, manage order queue |
+| **Customer** | Browse online storefront, manage shipping addresses & cart, checkout orders, track/cancel `PENDING` orders |
 
 ---
 

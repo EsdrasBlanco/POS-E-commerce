@@ -25,14 +25,7 @@ async function bootstrap() {
   const swaggerConfig = new DocumentBuilder()
     .setTitle('POS & E-commerce API')
     .setDescription(
-      [
-        'Hybrid Point of Sale (POS), Synchronized Centralized Inventory, E-commerce Storefront, and Outsourced Order Logistics RESTful API.',
-        '',
-        '**Pre-seeded Demo Accounts (Password for all: `Password123!`):**',
-        '- **ADMIN:** `admin@shop.com`',
-        '- **CASHIER:** `cashier@shop.com`',
-        '- **CUSTOMER:** `customer@shop.com` / `lucas@customer.com`',
-      ].join('\n'),
+      'Hybrid Point of Sale (POS), Synchronized Centralized Inventory, E-commerce Storefront, and Outsourced Order Logistics RESTful API.',
     )
     .setVersion('1.0.0')
     .addBearerAuth()
